@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Mediasoup SFU + Voice Text</title>
+  <!-- ✅ Load Socket.IO client -->
+  <script src="/socket.io/socket.io.js"></script>
+  <!-- ✅ Load mã chính -->
+  <script type="module" defer src="script.js"></script>
+  <style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      min-height: 100vh;
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background-color: #f9f9f9;
+    }
+    video {
+      width: 150px;
+      height: 100px;
+      background: black;
+      cursor: pointer;
+      border: 2px solid #999;
+      transition: border 0.2s;
+    }
+    #localVideo {
+      background-color: #ddd;
+      background-image: url('abc.jpg');
+      background-size: cover;
+      background-position: center;
+    }
+    #videos {
+      display: flex;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      justify-content: center;
+    }
+    #mainVideo {
+      width: 60vw;
+      height: auto;
+      max-height: 45vh;
+      background: black;
+      border: 2px solid blue;
+      display: block;
+      margin: 0 auto;
+    }
+    input, button {
+      margin: 5px;
+      padding: 8px 12px;
+      font-size: 16px;
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    #mainVideoContainer {
+      display: block;
+      margin-top: 20px;
+      position: relative;
+    }
+    .subtitle {
+      font-family: Arial, sans-serif;
+      white-space: pre-wrap;
+      line-height: 1.4;
+      box-shadow: 0 0 4px rgba(0,0,0,0.8);
+    }
+    #mainSubtitle {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.6);
+      color: white;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 18px;
+      text-align: center;
+      pointer-events: none;
+      z-index: 10;
+      max-width: 90%;
+    }
+    #mainSubtitleEN {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255,255,255,0.85);
+      color: black;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 16px;
+      text-align: center;
+      pointer-events: none;
+      z-index: 9;
+      max-width: 90%;
+      font-style: italic;
+    }
+    #transcriptContainer {
+      margin-top: 15px;
+      padding: 10px 20px;
+      font-size: 18px;
+      color: #222;
+      border: 1px dashed #666;
+      background: #fff;
+      max-width: 60vw;
+      word-break: break-word;
+      text-align: center;
+    }
+    #debugLog {
+      margin-top: 10px;
+      padding: 10px;
+      background: #eef;
+      font-family: monospace;
+      font-size: 14px;
+      width: 90%;
+      max-width: 800px;
+      height: 150px;
+      overflow-y: auto;
+      border: 1px solid #aaa;
+    }
+    #logoutBtn {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      z-index: 1000;
+      background: #f34b4b;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    #logoutBtn:hover {
+      background: #c91b1b;
+    }
+    .video-name-label {
+      position: absolute;
+      bottom: 4px;
+      left: 4px;
+      background: rgba(0, 0, 0, 0.6);
+      color: white;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+      z-index: 10;
+      white-space: nowrap;
+      max-width: 90%;
+      text-overflow: ellipsis;
+      overflow: hidden;
+    }
+    .video-wrapper {
+      position: relative;
+      display: inline-block;
+      margin: 5px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Mediasoup + Voice</h1>
+  <button id="logoutBtn">Đăng xuất</button>
+
+  <div class="controls">
+    <button id="toggleVideoBtn">🔇 Tắt Video</button>
+    <button id="toggleAudioBtn">🎧 Tắt Mic</button>
+    <button id="startTranscribeBtn">🎧 Bắt đầu ghi</button>
+    <button id="stopTranscribeBtn" disabled>🚑 Dừng và gửi</button>
+  </div>
+
+  <div id="videos">
+    <div class="video-wrapper">
+      <video id="localVideo" autoplay muted playsinline></video>
+      <div class="video-name-label">Bạn</div>
+    </div>
+  </div>
+
+  <div id="mainVideoContainer">
+    <video id="mainVideo" autoplay playsinline></video>
+    <div id="mainSubtitle" class="subtitle"></div>
+    <div id="mainSubtitleEN" class="subtitle"></div>
+  </div>
+
+  <div id="transcriptContainer">📜 Văn bản giọng nói sẽ hiển thị tại đây...</div>
+
+  <div id="pendingRequestsBox" style="display: none; margin-top: 20px;">
+    <h3>👥 Yêu cầu chờ duyệt</h3>
+    <div id="pendingRequestsList"></div>
+  </div>
+
+  <script>
+    // Bắt buộc phải đăng nhập và chọn phòng
+    if (!localStorage.getItem('access_token') || !localStorage.getItem('room')) {
+      alert('⚠️ Bạn chưa đăng nhập hoặc chưa chọn phòng!');
+      window.location.href = 'login.html';
+    }
+
+    // Đăng xuất
+    document.getElementById('logoutBtn').onclick = function () {
+      localStorage.removeItem('room');
+      window.location.href = 'login.html';
+    }
+  </script>
+</body>
+</html>

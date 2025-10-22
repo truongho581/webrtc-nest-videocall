@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebSocket Debug Tool - DHTE Streaming</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .success { color: green; }
+        .error { color: red; }
+        .warning { color: orange; }
+        .info { color: blue; }
+        #log { background: #f5f5f5; padding: 10px; height: 400px; overflow-y: auto; font-family: monospace; }
+        button { padding: 10px 15px; margin: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>🔧 WebSocket Debug Tool</h1>
+    <p>This tool helps diagnose WebSocket connection issues with the DHTE streaming platform.</p>
+
+    <div class="test-section">
+        <h3>🌐 Basic Connectivity Tests</h3>
+        <button onclick="testHTTPS()">Test HTTPS Connection</button>
+        <button onclick="testDNS()">Test DNS Resolution</button>
+        <button onclick="testSocketIO()">Test Socket.IO Connection</button>
+        <button onclick="testRawWebSocket()">Test Raw WebSocket</button>
+    </div>
+
+    <div class="test-section">
+        <h3>🔍 Environment Information</h3>
+        <button onclick="showEnvironmentInfo()">Show Environment Info</button>
+        <button onclick="testWebRTC()">Test WebRTC Support</button>
+    </div>
+
+    <div class="test-section">
+        <h3>📋 Debug Log</h3>
+        <button onclick="clearLog()">Clear Log</button>
+        <button onclick="exportLog()">Export Log</button>
+        <div id="log"></div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const log = document.getElementById('log');
+        
+        function addLog(message, type = 'info') {
+            const timestamp = new Date().toISOString();
+            const logEntry = document.createElement('div');
+            logEntry.className = type;
+            logEntry.innerHTML = `[${timestamp}] ${message}`;
+            log.appendChild(logEntry);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function clearLog() {
+            log.innerHTML = '';
+        }
+
+        function exportLog() {
+            const logText = log.innerText;
+            const blob = new Blob([logText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `websocket-debug-${Date.now()}.txt`;
+            a.click();
+        }
+
+        async function testHTTPS() {
+            addLog('🔒 Testing HTTPS connection to dev-streaming.dhte.vn...', 'info');
+            try {
+                const response = await fetch('https://dev-streaming.dhte.vn/', { method: 'HEAD' });
+                if (response.ok) {
+                    addLog(`✅ HTTPS connection successful (${response.status})`, 'success');
+                } else {
+                    addLog(`⚠️ HTTPS connection returned ${response.status}`, 'warning');
+                }
+            } catch (error) {
+                addLog(`❌ HTTPS connection failed: ${error.message}`, 'error');
+            }
+        }
+
+        async function testDNS() {
+            addLog('🌐 Testing DNS resolution...', 'info');
+            try {
+                const start = performance.now();
+                await fetch('https://dev-streaming.dhte.vn/', { method: 'HEAD' });
+                const end = performance.now();
+                addLog(`✅ DNS resolution successful (${Math.round(end - start)}ms)`, 'success');
+            } catch (error) {
+                addLog(`❌ DNS resolution failed: ${error.message}`, 'error');
+            }
+        }
+
+        function testSocketIO() {
+            addLog('📡 Testing Socket.IO connection...', 'info');
+            
+            const socket = io('wss://dev-streaming.dhte.vn', {
+                transports: ['websocket', 'polling'],
+                timeout: 10000,
+                forceNew: true
+            });
+
+            const timeout = setTimeout(() => {
+                addLog('❌ Socket.IO connection timeout (10s)', 'error');
+                socket.disconnect();
+            }, 10000);
+
+            socket.on('connect', () => {
+                clearTimeout(timeout);
+                addLog(`✅ Socket.IO connected successfully (ID: ${socket.id})`, 'success');
+                addLog(`🔗 Transport: ${socket.io.engine.transport.name}`, 'info');
+                socket.disconnect();
+            });
+
+            socket.on('connect_error', (error) => {
+                clearTimeout(timeout);
+                addLog(`❌ Socket.IO connection error: ${error.message}`, 'error');
+                addLog(`🔍 Error type: ${error.type}`, 'info');
+                addLog(`🔍 Error description: ${error.description}`, 'info');
+            });
+
+            socket.io.on('upgrade', () => {
+                addLog(`⬆️ Upgraded to: ${socket.io.engine.transport.name}`, 'success');
+            });
+
+            socket.io.on('upgradeError', (error) => {
+                addLog(`❌ Upgrade error: ${error.message}`, 'error');
+            });
+        }
+
+        function testRawWebSocket() {
+            addLog('🔌 Testing raw WebSocket connection...', 'info');
+            
+            try {
+                const ws = new WebSocket('wss://dev-streaming.dhte.vn/socket.io/?EIO=4&transport=websocket');
+                
+                const timeout = setTimeout(() => {
+                    addLog('❌ Raw WebSocket timeout (10s)', 'error');
+                    ws.close();
+                }, 10000);
+
+                ws.onopen = () => {
+                    clearTimeout(timeout);
+                    addLog('✅ Raw WebSocket connected successfully', 'success');
+                    ws.close();
+                };
+
+                ws.onerror = (error) => {
+                    clearTimeout(timeout);
+                    addLog(`❌ Raw WebSocket error: ${error.message || 'Unknown error'}`, 'error');
+                };
+
+                ws.onclose = (event) => {
+                    addLog(`🔒 WebSocket closed: Code ${event.code}, Reason: ${event.reason}`, 'info');
+                };
+
+            } catch (error) {
+                addLog(`❌ Raw WebSocket creation failed: ${error.message}`, 'error');
+            }
+        }
+
+        function showEnvironmentInfo() {
+            addLog('💻 Environment Information:', 'info');
+            addLog(`Browser: ${navigator.userAgent}`, 'info');
+            addLog(`Protocol: ${location.protocol}`, 'info');
+            addLog(`Host: ${location.host}`, 'info');
+            addLog(`WebSocket Support: ${typeof WebSocket !== 'undefined' ? '✅' : '❌'}`, 'info');
+            addLog(`localStorage available: ${typeof localStorage !== 'undefined' ? '✅' : '❌'}`, 'info');
+            addLog(`Secure Context: ${isSecureContext ? '✅' : '❌'}`, 'info');
+            
+            // Check for proxy/VPN
+            if (navigator.connection) {
+                addLog(`Connection Type: ${navigator.connection.effectiveType || 'Unknown'}`, 'info');
+                addLog(`Downlink: ${navigator.connection.downlink || 'Unknown'} Mbps`, 'info');
+            }
+        }
+
+        async function testWebRTC() {
+            addLog('🎥 Testing WebRTC support...', 'info');
+            
+            try {
+                const pc = new RTCPeerConnection();
+                addLog('✅ RTCPeerConnection created successfully', 'success');
+                
+                // Test getUserMedia
+                if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                    addLog('✅ getUserMedia API available', 'success');
+                    try {
+                        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+                        addLog('✅ Camera and microphone access granted', 'success');
+                        stream.getTracks().forEach(track => track.stop());
+                    } catch (error) {
+                        addLog(`⚠️ Media access denied: ${error.message}`, 'warning');
+                    }
+                } else {
+                    addLog('❌ getUserMedia API not available', 'error');
+                }
+                
+                pc.close();
+            } catch (error) {
+                addLog(`❌ WebRTC not supported: ${error.message}`, 'error');
+            }
+        }
+
+        // Auto-run basic tests on page load
+        window.onload = () => {
+            addLog('🚀 WebSocket Debug Tool started', 'info');
+            showEnvironmentInfo();
+        };
+    </script>
+</body>
+</html> 
