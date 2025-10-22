@@ -1,0 +1,48 @@
+<!-- d) Form Nhập mật khẩu phòng -->
+<form id="joinPassForm" class="login-box hidden" style="display: flex; gap: 24px; justify-content: space-between; align-items: flex-start; text-align: left;">
+    <!-- Cột trái: Form nhập -->
+    <div style="flex: 1;">
+    <h2>Nhập mật khẩu phòng</h2>
+    <input type="password" id="joinRoomPass" placeholder="Mật khẩu phòng" required /><br/>
+    <input type="text" id="userNameInput" placeholder="Tên của bạn" required /><br/>
+    <input type="text" id="adminCodeInput" placeholder="Mã admin" /><br/>
+    <input type="text" id="userCodeInput" placeholder="Mã user" /><br/>
+    <button type="button" onclick="verifyRoomPass()">Vào phòng</button>
+    <button type="button" onclick="backToJoin()">Quay lại</button>
+    <div id="roomPassError" class="error"></div>
+    </div>
+
+    <!-- Cột phải: Video và nút toggle -->
+    <div style="flex-shrink: 0; text-align: center;">
+    <video id="previewVideo" autoplay muted playsinline
+            style="width:240px;height:160px;border-radius:8px;background:#000;">
+    </video>
+    <div style="margin-top:10px;">
+        <button type="button" id="toggleVideoLoginBtn">🔇 Tắt Video</button><br/>
+        <button type="button" id="toggleAudioLoginBtn">🎙️ Tắt Mic</button>
+    </div>
+    </div>
+</form>
+
+<form id="joinPassForm" class="login-box hidden">
+      <div>
+        <video id="previewVideo" autoplay muted playsinline
+               style="width:240px;height:160px;border-radius:8px;background:#000;">
+        </video>
+        <div style="margin-top:10px;">
+          <button type="button" id="toggleVideoLoginBtn">🔇 Tắt Video</button>
+          <button type="button" id="toggleAudioLoginBtn">🎙️ Tắt Mic</button>
+        </div>
+      </div>
+      <h2>Nhập mật khẩu phòng</h2>
+      <input type="password" id="joinRoomPass" placeholder="Mật khẩu phòng" required /><br/>
+      <input type="text" id="userNameInput" placeholder="Name" required /><br/>
+      <input type="text" id="adminCodeInput"
+             placeholder="Mã admin" /><br/>
+      <input type="text" id="userCodeInput" placeholder="Mã user" /><br/>
+      <button type="button" onclick="verifyRoomPass()">Vào phòng</button>
+      <button type="button" onclick="backToJoin()">Quay lại</button>
+      <div id="roomPassError" class="error"></div>
+    </form>
+
+

@@ -1,0 +1,26 @@
+services:
+  nginx:
+    image: nginx:stable
+    container_name: nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./certbot/www:/var/www/html:ro
+      - ./certbot/conf:/etc/letsencrypt:ro    # ⬅️ DÒNG QUAN TRỌNG
+      - ./nginx/conf.d:/etc/nginx/conf.d
+    restart: unless-stopped
+
+  certbot:
+    image: certbot/certbot
+    container_name: certbot
+    volumes:
+      - ./certbot/www:/var/www/html
+      - ./certbot/conf:/etc/letsencrypt
+    entrypoint: ""
+    command: >
+      certbot certonly --webroot -w /var/www/html
+      --email your-email@example.com
+      --agree-tos
+      --no-eff-email
+      -d dev-streaming.dhte.vn

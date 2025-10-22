@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Đăng nhập phòng họp</title>
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #fafaff;
+      font-family: Arial, sans-serif;
+    }
+    .hidden { display: none !important; }
+    .login-box {
+      background: white;
+      padding: 32px 40px;
+      border-radius: 12px;
+      box-shadow: 0 4px 32px #ccc;
+      text-align: center;
+    }
+    input, button {
+      font-size: 18px;
+      padding: 10px 14px;
+      margin: 8px 0;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      outline: none;
+    }
+    button {
+      background: #005eff;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background 0.2s;
+    }
+    button:hover { background: #0038a8; }
+    .error { color: red; font-size: 15px; }
+    .top-right-logout {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      z-index: 1000;
+      background: #f34b4b;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .top-right-logout:hover {
+      background: #c91b1b;
+    }
+
+    /* Layout 2 cột cho joinPassForm */
+    .flex-form {
+      display: flex;
+      gap: 24px;
+      justify-content: space-between;
+      align-items: flex-start;
+      text-align: left;
+    }
+    .video-box {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding-top: 75px; /* đẩy video xuống để căn với dòng input thứ 2 */
+    }
+
+    .video-box video {
+      width: 300px;
+      height: 220px;
+      border-radius: 8px;
+      background: #000;
+    }
+
+    .video-controls {
+      margin-top: 12px;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- 1) Đăng nhập -->
+  <div id="accountLoginBox" class="login-box">
+    <h2>Đăng nhập tài khoản</h2>
+    <input type="email" id="loginEmail" placeholder="Email" required /><br/>
+    <input type="password" id="loginPassword" placeholder="Mật khẩu" required /><br/>
+    <button type="button" onclick="loginAccount()">Đăng nhập</button>
+    <button type="button" onclick="showRegisterUI()">Đăng ký</button>
+    <div id="loginError" class="error"></div>
+    <p style="margin:8px 0; font-weight:bold;">hoặc</p>
+    <a href="/auth/google">
+      <button type="button" style="background:#4285F4; color:#fff;">
+        🔐 Đăng nhập với Google
+      </button>
+    </a>
+  </div>
+  <!-- 🔰 Giao diện đăng ký -->
+  <div id="accountRegisterBox" class="login-box hidden">
+    <h2>Tạo tài khoản mới</h2>
+    <input type="email" id="registerEmail" placeholder="Email" required /><br/>
+    <input type="password" id="registerPassword" placeholder="Mật khẩu" required /><br/>
+    <button type="button" onclick="registerAccount()">Tạo tài khoản</button>
+    <div id="registerError" class="error"></div>
+    <p><a href="#" onclick="showLoginUI()">⬅️ Quay lại đăng nhập</a></p>
+  </div>
+  <!-- 2) Giao diện phòng -->
+  <div id="roomBox" class="hidden">
+
+    <!-- a) Menu chính -->
+    <div id="mainMenu" class="login-box">
+      <button onclick="showCreateRoom()">Tạo phòng mới</button>
+      <button onclick="showJoinRoom()">Vào phòng</button>
+      <button onclick="logoutAccount()" class="top-right-logout">Đăng xuất</button>
+    </div>
+
+    <!-- b) Tạo phòng -->
+    <form id="createRoomForm" class="login-box hidden">
+      <h2>Tạo phòng mới</h2>
+      <input type="text" id="newRoomId" placeholder="ID phòng" required /><br/>
+      <input type="password" id="newRoomPass" placeholder="Mật khẩu" required /><br/>
+      <button type="submit">Tạo phòng</button>
+      <button type="button" onclick="backToMenu()">Quay lại</button>
+      <div id="createRoomError" class="error"></div>
+    </form>
+
+    <!-- c) Nhập ID phòng -->
+    <form id="joinRoomForm" class="login-box hidden">
+      <h2>Vào phòng</h2>
+      <input type="text" id="joinRoomId" placeholder="Nhập ID phòng" required /><br/>
+      <button type="button" onclick="verifyRoomId()">Tiếp tục</button>
+      <button type="button" onclick="backToMenu()">Quay lại</button>
+      <div id="roomIdError" class="error"></div>
+    </form>
+
+    <!-- d) Nhập mật khẩu phòng (dạng flex nhưng vẫn hidden ban đầu) -->
+    <form id="joinPassForm" class="login-box hidden flex-form">
+      <!-- Cột trái: Form nhập -->
+      <div style="flex: 1;">
+        <h2>Nhập mật khẩu</h2>
+        <input type="password" id="joinRoomPass" placeholder="Mật khẩu phòng" required /><br/>
+        <input type="text" id="userNameInput" placeholder="Tên của bạn" required /><br/>
+        <input type="text" id="adminCodeInput" placeholder="Mã admin" /><br/>
+        <input type="text" id="userCodeInput" placeholder="Mã user" /><br/>
+        <button type="button" onclick="verifyRoomPass()">Vào phòng</button>
+        <button type="button" onclick="backToJoin()">Quay lại</button>
+        <div id="roomPassError" class="error"></div>
+      </div>
+
+      <!-- Cột phải: Video -->
+      <div class="video-box">
+        <video id="previewVideo" autoplay muted playsinline></video>
+        <div class="video-controls">
+          <button type="button" id="toggleVideoLoginBtn">🔇 Tắt Video</button>
+          <button type="button" id="toggleAudioLoginBtn">🎙️ Tắt Mic</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/login.js"></script>
+</body>
+</html>
